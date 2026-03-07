@@ -6,12 +6,258 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - Sistema de Inventario</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Chart.js for charts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
+        }
+
+        /* ── CHATBOT MODAL ───────────────────────────────── */
+        #chatbotModal {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            opacity: 0;
+            transform: translateY(20px) scale(0.97);
+            pointer-events: none;
+        }
+
+        #chatbotModal.chat-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: all;
+        }
+
+        /* ── FAB BUTTON ──────────────────────────────────── */
+        #chatFab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 60;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            box-shadow: 0 4px 24px rgba(37, 99, 235, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border: none;
+        }
+
+        #chatFab:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 32px rgba(37, 99, 235, 0.55);
+        }
+
+        #chatFab .fab-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 18px;
+            height: 18px;
+            background: #ef4444;
+            border-radius: 50%;
+            font-size: 10px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border: 2px solid white;
+        }
+
+        /* ── CHAT BUBBLES ────────────────────────────────── */
+        .chat-bubble-user {
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            color: white;
+            padding: 10px 14px;
+            border-radius: 18px 18px 4px 18px;
+            max-width: 80%;
+            font-size: 0.875rem;
+            line-height: 1.5;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+        }
+
+        .chat-bubble-bot {
+            background: white;
+            color: #1f2937;
+            padding: 10px 14px;
+            border-radius: 18px 18px 18px 4px;
+            max-width: 85%;
+            font-size: 0.875rem;
+            line-height: 1.6;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border: 1px solid #f3f4f6;
+        }
+
+        .chat-bubble-bot strong {
+            color: #1d4ed8;
+        }
+
+        .chat-bubble-bot .bullet {
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        /* ── TYPING INDICATOR ────────────────────────────── */
+        .typing-dots {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 4px;
+        }
+
+        .typing-dots span {
+            display: block;
+            width: 8px;
+            height: 8px;
+            background: #9ca3af;
+            border-radius: 50%;
+            animation: typingBounce 1.2s infinite ease-in-out;
+        }
+
+        .typing-dots span:nth-child(1) {
+            animation-delay: 0s;
+        }
+
+        .typing-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typingBounce {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+                background: #d1d5db;
+            }
+
+            30% {
+                transform: translateY(-6px);
+                background: #2563eb;
+            }
+        }
+
+        /* ── MESSAGE ANIMATION ───────────────────────────── */
+        .message-enter {
+            animation: slideIn 0.25s ease forwards;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ── SUGERENCIAS ─────────────────────────────────── */
+        .suggestion-btn {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-size: 0.75rem;
+            color: #374151;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .suggestion-btn:hover {
+            background: #eff6ff;
+            border-color: #93c5fd;
+            color: #1d4ed8;
+        }
+
+        /* ── CHAT HEADER GRADIENT ────────────────────────── */
+        .chat-header {
+            background: linear-gradient(135deg, #1e40af, #7c3aed);
+        }
+
+        /* ── CHAT SCROLL ─────────────────────────────────── */
+        #chatHistory {
+            scrollbar-width: thin;
+            scrollbar-color: #d1d5db transparent;
+        }
+
+        #chatHistory::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        #chatHistory::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 4px;
+        }
+
+        /* ── INPUT ───────────────────────────────────────── */
+        #chatInput {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.875rem;
+            resize: none;
+            border: 1.5px solid #e5e7eb;
+            outline: none;
+            transition: border-color 0.15s ease;
+        }
+
+        #chatInput:focus {
+            border-color: #2563eb;
+        }
+
+        #chatInput:disabled {
+            background: #f9fafb;
+            cursor: not-allowed;
+        }
+
+        /* ── SEND BUTTON ─────────────────────────────────── */
+        #sendBtn {
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            transition: opacity 0.15s ease, transform 0.1s ease;
+        }
+
+        #sendBtn:hover {
+            opacity: 0.9;
+            transform: scale(1.05);
+        }
+
+        #sendBtn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* tooltip fab */
+        .fab-tooltip {
+            position: fixed;
+            bottom: 90px;
+            right: 24px;
+            background: #1f2937;
+            color: white;
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 6px;
+            white-space: nowrap;
+            z-index: 61;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        #chatFab:hover+.fab-tooltip {
+            opacity: 1;
         }
     </style>
 </head>
@@ -25,7 +271,8 @@
                 <div class="bg-blue-600 p-2 rounded-lg">
                     <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                            d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4">
+                        </path>
                     </svg>
                 </div>
                 <span class="text-xl font-bold text-gray-800">Inventario</span>
@@ -34,8 +281,7 @@
 
         <nav class="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
             <a href="/dashboard.html" class="flex items-center px-4 py-2 text-blue-600 bg-gray-100 rounded-lg group">
-                <svg class="w-5 h-5 mr-3 text-blue-600 group-hover:text-blue-600" fill="none" viewBox="0 0 24 24"
-                    stroke="currentColor">
+                <svg class="w-5 h-5 mr-3 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
                     </path>
@@ -56,7 +302,8 @@
                 class="flex items-center px-4 py-2 text-gray-600 hover:bg-gray-50 rounded-lg group transition">
                 <svg class="w-5 h-5 mr-3 text-gray-400 group-hover:text-blue-600" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4">
+                    </path>
                 </svg>
                 <span class="font-medium">Movimientos</span>
             </a>
@@ -77,21 +324,26 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
                     </path>
-                </svg><span class="font-medium">Roles</span>
+                </svg>
+                <span class="font-medium">Roles</span>
             </a>
+
             <!-- Chatbot section -->
             <div class="pt-4 mt-4 border-t border-gray-200">
-                <p class="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Ayuda</p>
-                <a href="#" onclick="toggleChat()"
-                    class="flex items-center px-4 py-2 mt-2 text-gray-600 hover:bg-gray-50 rounded-lg group transition">
-                    <svg class="w-5 h-5 mr-3 text-gray-400 group-hover:text-blue-600" fill="none" viewBox="0 0 24 24"
-                        stroke="currentColor">
+                <p class="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Asistente IA</p>
+                <button onclick="toggleChat()"
+                    class="flex items-center w-full px-4 py-2 mt-2 text-gray-600 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition text-left">
+                    <svg class="w-5 h-5 mr-3 text-gray-400 group-hover:text-blue-600" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z">
                         </path>
                     </svg>
-                    <span class="font-medium">Asistente IA</span>
-                </a>
+                    <div>
+                        <span class="font-medium block">Chatbot Inventario</span>
+                        <span class="text-xs text-gray-400">Alt+C para abrir</span>
+                    </div>
+                </button>
             </div>
         </nav>
 
@@ -116,7 +368,7 @@
                 <h1 class="text-2xl font-bold text-gray-900">Dashboard General</h1>
                 <div class="flex items-center space-x-4">
                     <span class="text-sm text-gray-500" id="userDisplay">Usuario</span>
-                    <div class="h-8 w-8 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold">
+                    <div class="h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-sm font-bold">
                         U
                     </div>
                 </div>
@@ -124,9 +376,9 @@
         </header>
 
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <!-- Stats -->
+            <!-- Stats Cards -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                <div class="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
+                <div class="bg-white rounded-xl shadow p-6 border-l-4 border-blue-500">
                     <div class="flex items-center">
                         <div class="p-3 rounded-full bg-blue-100 text-blue-500">
                             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -141,7 +393,7 @@
                     </div>
                 </div>
 
-                <div class="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
+                <div class="bg-white rounded-xl shadow p-6 border-l-4 border-green-500">
                     <div class="flex items-center">
                         <div class="p-3 rounded-full bg-green-100 text-green-500">
                             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -157,7 +409,7 @@
                     </div>
                 </div>
 
-                <div class="bg-white rounded-lg shadow p-6 border-l-4 border-red-500">
+                <div class="bg-white rounded-xl shadow p-6 border-l-4 border-red-500">
                     <div class="flex items-center">
                         <div class="p-3 rounded-full bg-red-100 text-red-500">
                             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -173,7 +425,7 @@
                     </div>
                 </div>
 
-                <div class="bg-white rounded-lg shadow p-6 border-l-4 border-purple-500">
+                <div class="bg-white rounded-xl shadow p-6 border-l-4 border-purple-500">
                     <div class="flex items-center">
                         <div class="p-3 rounded-full bg-purple-100 text-purple-500">
                             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -190,33 +442,23 @@
             </div>
 
             <!-- Recent Movements Table -->
-            <div class="bg-white shadow rounded-lg mb-8">
-                <div class="px-6 py-4 border-b border-gray-200">
-                    <h3 class="text-lg leading-6 font-medium text-gray-900">Movimientos Recientes</h3>
+            <div class="bg-white shadow rounded-xl mb-8">
+                <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                    <h3 class="text-lg leading-6 font-semibold text-gray-900">Movimientos Recientes</h3>
+                    <span class="text-xs text-gray-400">Últimos 10 registros</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50">
                             <tr>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Producto</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Tipo</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Cantidad</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Usuario</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Fecha</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Producto</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cantidad</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Usuario</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha</th>
                             </tr>
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-200" id="movimientosTable">
-                            <!-- Rows will be populated by JS -->
                             <tr>
                                 <td colspan="5" class="px-6 py-4 text-center text-gray-500">Cargando datos...</td>
                             </tr>
@@ -227,40 +469,100 @@
         </div>
     </main>
 
-    <!-- Chatbot Modal -->
+    <!-- ════════════════════════════════════════════════════
+         CHATBOT MODAL — Premium Design
+         ════════════════════════════════════════════════════ -->
     <div id="chatbotModal"
-        class="hidden fixed bottom-4 right-4 w-96 bg-white rounded-lg shadow-xl border border-gray-200 z-50 flex flex-col"
-        style="height: 500px;">
-        <div class="p-4 border-b bg-blue-600 text-white rounded-t-lg flex justify-between items-center">
-            <h3 class="font-bold">Asistente IA</h3>
-            <button onclick="toggleChat()" class="hover:text-gray-200">
+        class="hidden fixed bottom-24 right-6 bg-white rounded-2xl shadow-2xl border border-gray-100 z-50 flex flex-col"
+        style="width: 380px; height: 580px;">
+
+        <!-- Header -->
+        <div class="chat-header p-4 rounded-t-2xl flex justify-between items-center flex-shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17H3a2 2 0 01-2-2V5a2 2 0 012-2h14a2 2 0 012 2v3m1 9a9 9 0 11-18 0 9 9 0 0118 0z">
+                        </path>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-white text-sm">Asistente de Inventario</h3>
+                    <div class="flex items-center gap-1">
+                        <div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+                        <span class="text-xs text-blue-100">En línea • Datos en tiempo real</span>
+                    </div>
+                </div>
+            </div>
+            <button onclick="toggleChat()"
+                class="text-white/70 hover:text-white transition rounded-lg p-1 hover:bg-white/10" title="Cerrar">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
                     </path>
                 </svg>
             </button>
         </div>
-        <div class="flex-1 p-4 overflow-y-auto bg-gray-50 space-y-4" id="chatHistory">
-            <div class="flex justify-start">
-                <div class="bg-white p-3 rounded-lg shadow max-w-xs text-sm text-gray-700">
-                    Hola, soy tu asistente virtual. ¿En qué puedo ayudarte hoy?
+
+        <!-- Sugerencias rápidas -->
+        <div class="px-3 py-2 border-b border-gray-100 bg-gray-50 flex-shrink-0">
+            <p class="text-xs text-gray-400 mb-2 font-medium">💡 Sugerencias rápidas:</p>
+            <div id="chatSuggestions" class="flex flex-wrap gap-1 overflow-x-auto pb-1">
+                <!-- Se renderiza desde JS -->
+            </div>
+        </div>
+
+        <!-- Historial de mensajes -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50" id="chatHistory">
+            <!-- Mensaje de bienvenida -->
+            <div class="flex justify-start message-enter">
+                <div class="chat-bubble-bot">
+                    👋 Hola, soy tu <strong>Asistente de Inventario</strong>. Puedo consultarte información
+                    en <strong>tiempo real</strong> sobre:<br><br>
+                    <span class="bullet">•</span> Stock de productos<br>
+                    <span class="bullet">•</span> Alertas de bajo stock<br>
+                    <span class="bullet">•</span> Movimientos recientes<br>
+                    <span class="bullet">•</span> Valor del inventario<br><br>
+                    ¿En qué te puedo ayudar? Escribe <strong>ayuda</strong> para ver todos los comandos.
+                    <div class="text-xs mt-1 text-gray-400">
+                        ${new Date().toLocaleTimeString('es', {hour: '2-digit', minute:'2-digit'})}
+                    </div>
                 </div>
             </div>
         </div>
-        <div class="p-4 border-t bg-white rounded-b-lg">
-            <form id="chatForm" class="flex space-x-2">
+
+        <!-- Input Area -->
+        <div class="p-3 border-t border-gray-100 bg-white rounded-b-2xl flex-shrink-0">
+            <form id="chatForm" class="flex gap-2 items-end">
                 <input type="text" id="chatInput"
-                    class="flex-1 border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
-                    placeholder="Escribe algo...">
-                <button type="submit" class="bg-blue-600 text-white p-2 rounded hover:bg-blue-700 transition">
+                    class="flex-1 border rounded-xl px-3 py-2.5 text-sm"
+                    placeholder="Pregunta sobre tu inventario..."
+                    autocomplete="off" maxlength="200">
+                <button type="submit" id="sendBtn"
+                    class="text-white p-2.5 rounded-xl flex items-center justify-center flex-shrink-0">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                            d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8">
+                        </path>
                     </svg>
                 </button>
             </form>
+            <p class="text-xs text-gray-400 mt-2 text-center">
+                Presiona <kbd class="bg-gray-100 px-1 rounded text-gray-500">Enter</kbd> para enviar
+                &nbsp;•&nbsp; <kbd class="bg-gray-100 px-1 rounded text-gray-500">Alt+C</kbd> para abrir/cerrar
+            </p>
         </div>
     </div>
+
+    <!-- FAB Button -->
+    <button id="chatFab" onclick="toggleChat()" title="Abrir Asistente IA (Alt+C)">
+        <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z">
+            </path>
+        </svg>
+        <div class="fab-badge" id="chatBadge" style="display:none;">!</div>
+    </button>
+    <div class="fab-tooltip">Asistente IA (Alt+C)</div>
 
     <script src="js/nav.js"></script>
     <script src="js/dashboard.js"></script>
